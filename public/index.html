@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram Notifier</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <!-- Setup View -->
+    <div id="view-setup" class="login-container hidden">
+        <div class="login-card">
+            <div class="logo">
+                <i class="fa-brands fa-telegram"></i> Setup
+            </div>
+            <h2>Welcome!</h2>
+            <p style="color:#666; margin-bottom:20px;">Create an admin password to get started.</p>
+            <form id="setup-form">
+                <div class="form-group">
+                    <label>Base URL (Optional)</label>
+                    <input type="text" id="setup-baseurl" placeholder="https://your-domain.com">
+                </div>
+                <div class="form-group">
+                    <label>Admin Password</label>
+                    <input type="password" id="setup-password" placeholder="Create password" required>
+                </div>
+                <button type="submit" class="btn-primary w-100">Finish Setup</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Login View -->
+    <div id="view-login" class="login-container hidden">
+        <div class="login-card">
+            <div class="logo">
+                <i class="fa-brands fa-telegram"></i> Notifier
+            </div>
+            <h2>Welcome Back</h2>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="input-password" placeholder="Enter password" required>
+                </div>
+                <button type="submit" class="btn-primary w-100">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="app-container hidden" id="app-main">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fa-brands fa-telegram"></i> Notifier
+            </div>
+            <nav>
+                <a href="#" class="nav-item active" data-tab="dashboard">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </a>
+                <a href="#" class="nav-item" data-tab="bots">
+                    <i class="fa-solid fa-robot"></i> Bots
+                </a>
+                <a href="#" class="nav-item" data-tab="chats">
+                    <i class="fa-solid fa-comments"></i> Chats
+                </a>
+                <a href="#" class="nav-item" data-tab="settings">
+                    <i class="fa-solid fa-cog"></i> Settings
+                </a>
+                <div class="nav-spacer"></div>
+                <!-- Project List in Sidebar -->
+                <div class="sidebar-label">PROJECTS</div>
+                <div id="sidebar-projects">
+                    <!-- Projects injected here -->
+                </div>
+                <button id="btn-new-project-sidebar" class="btn-sidebar-add">
+                    <i class="fa-solid fa-plus"></i> New Project
+                </button>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="content">
+            <!-- Dashboard View -->
+            <div id="view-dashboard" class="view active">
+                <header class="view-header">
+                    <h2>Dashboard</h2>
+                    <div class="header-actions">
+                        <button id="btn-new-project" class="btn-primary">
+                            <i class="fa-solid fa-plus"></i> New Project
+                        </button>
+                    </div>
+                </header>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-projects">0</div>
+                        <div class="stat-label">Projects</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-bots">0</div>
+                        <div class="stat-label">Bots</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-chats">0</div>
+                        <div class="stat-label">Discovered Chats</div>
+                    </div>
+                </div>
+
+                <div class="section-title">Active Projects</div>
+                <div id="project-grid" class="card-grid">
+                    <div class="loading">Loading projects...</div>
+                </div>
+            </div>
+
+            <!-- Project Details View (Dynamic) -->
+            <div id="view-project-details" class="view">
+                <header class="view-header">
+                    <h2 id="detail-project-name">Project Name</h2>
+                    <div class="header-actions">
+                        <button id="btn-project-test" class="btn-secondary">
+                            <i class="fa-solid fa-paper-plane"></i> Test Notification
+                        </button>
+                        <button id="btn-project-delete" class="btn-danger">
+                            <i class="fa-solid fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </header>
+
+                <div class="card">
+                    <h3>Configuration</h3>
+                    <div class="config-row">
+                        <span class="label">Bot:</span>
+                        <span id="detail-project-bot" class="value"></span>
+                    </div>
+                    <div class="config-row">
+                        <span class="label">Chats:</span>
+                        <span id="detail-project-chats" class="value"></span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Webhook URLs</h3>
+                    <div class="webhook-list">
+                        <div class="webhook-row">
+                            <span class="label">Gitea</span>
+                            <div class="url-container">
+                                <input type="text" readonly id="url-gitea">
+                                <button class="btn-copy" data-target="url-gitea"><i
+                                        class="fa-regular fa-copy"></i></button>
+                            </div>
+                        </div>
+                        <div class="webhook-row">
+                            <span class="label">Drone</span>
+                            <div class="url-container">
+                                <input type="text" readonly id="url-drone">
+                                <button class="btn-copy" data-target="url-drone"><i
+                                        class="fa-regular fa-copy"></i></button>
+                            </div>
+                        </div>
+                        <div class="webhook-row">
+                            <span class="label">Custom</span>
+                            <div class="url-container">
+                                <input type="text" readonly id="url-custom">
+                                <button class="btn-copy" data-target="url-custom"><i
+                                        class="fa-regular fa-copy"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Recent Notifications</h3>
+                    <div id="detail-project-logs" class="logs-container">
+                        <div class="loading">Loading logs...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bots View -->
+            <div id="view-bots" class="view">
+                <header class="view-header">
+                    <h2>Manage Bots</h2>
+                    <div class="header-actions">
+                        <!-- Add Bot Inline Form -->
+                        <div class="inline-form">
+                            <input type="text" id="input-bot-token" placeholder="Bot Token">
+                            <input type="text" id="input-bot-name" placeholder="Bot Name">
+                            <button id="btn-add-bot" class="btn-primary">Add Bot</button>
+                        </div>
+                    </div>
+                </header>
+                <div id="bot-list" class="card-grid"></div>
+            </div>
+
+            <!-- Chats View -->
+            <div id="view-chats" class="view">
+                <header class="view-header">
+                    <h2>Discovered Chats</h2>
+                    <button id="refresh-chats" class="btn-secondary">
+                        <i class="fa-solid fa-sync"></i> Refresh
+                    </button>
+                </header>
+                <p class="description">Send a message to any of your added bots to see the Chat ID here.</p>
+                <div id="chat-list" class="card-grid"></div>
+            </div>
+
+            <!-- Settings View -->
+            <div id="view-settings" class="view">
+                <header class="view-header">
+                    <h2>Settings</h2>
+                </header>
+                <div class="card">
+                    <h3>General Settings</h3>
+                    <div class="form-group">
+                        <label>Base URL / Domain Name</label>
+                        <input type="text" id="input-settings-baseurl" placeholder="https://your-domain.com">
+                        <p class="hint">Used for generating webhook URLs.</p>
+                    </div>
+                    <button id="btn-save-settings" class="btn-primary">Save Settings</button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="modal-new-project" class="modal hidden">
+        <div class="modal-content">
+            <header>
+                <h3>Create New Project</h3>
+                <button class="btn-close-modal"><i class="fa-solid fa-times"></i></button>
+            </header>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Project Name</label>
+                    <input type="text" id="input-project-name" placeholder="My Awesome Project">
+                </div>
+                <div class="form-group">
+                    <label>Select Bot</label>
+                    <select id="select-project-bot">
+                        <option value="">-- Select a Bot --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Select Chats to Notify</label>
+                    <div id="modal-chat-selection" class="checkbox-list">
+                        <div class="placeholder-text">Please select a bot first</div>
+                    </div>
+                </div>
+            </div>
+            <footer>
+                <button class="btn-cancel-modal btn-secondary">Cancel</button>
+                <button id="btn-create-project" class="btn-primary">Create Project</button>
+            </footer>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
