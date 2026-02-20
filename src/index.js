@@ -7,23 +7,31 @@ const { handleCustom } = require("./workflows/custom");
 const { getProjects, addProject, deleteProject, getChats, getProjectBySecret, getBots, addBot, deleteBot, getSettings, updateSettings } = require("./db");
 const { botManager } = require("./telegram");
 const { getLogs, logNotification } = require("./logger");
+const dotenv = require("dotenv");
+dotenv.config();
 
 const app = express();
 app.use(express.json());
 app.use(cors());
-app.use(express.static(path.join(__dirname, "../public")));
+
+// Subpath Support
+const SUBPATH = process.env.SUBPATH || "/";
+const router = express.Router();
+
+// Serve Static Files under Subpath
+app.use(SUBPATH, express.static(path.join(__dirname, "../public")));
 
 // Initialize Bots
 botManager.initialize();
 
-// --- API Routes ---
+// --- API Routes on Router ---
 
 // Bots
-app.get("/api/bots", authenticateToken, (req, res) => {
+router.get("/api/bots", authenticateToken, (req, res) => {
     res.json(getBots());
 });
 
-app.post("/api/bots", authenticateToken, (req, res) => {
+router.post("/api/bots", authenticateToken, (req, res) => {
     const { token, name } = req.body;
     if (!token || !name) return res.status(400).json({ error: "Token and Name required" });
     try {
@@ -35,18 +43,18 @@ app.post("/api/bots", authenticateToken, (req, res) => {
     }
 });
 
-app.delete("/api/bots/:id", authenticateToken, (req, res) => {
+router.delete("/api/bots/:id", authenticateToken, (req, res) => {
     deleteBot(req.params.id);
     botManager.removeBot(req.params.id);
     res.json({ success: true });
 });
 
 // Projects
-app.get("/api/projects", authenticateToken, (req, res) => {
+router.get("/api/projects", authenticateToken, (req, res) => {
     res.json(getProjects());
 });
 
-app.post("/api/projects", authenticateToken, (req, res) => {
+router.post("/api/projects", authenticateToken, (req, res) => {
     const { name, chatIds, botId } = req.body; // Added botId
     if (!name || !chatIds || !Array.isArray(chatIds) || !botId) {
         return res.status(400).json({ error: "Invalid input" });
@@ -56,24 +64,24 @@ app.post("/api/projects", authenticateToken, (req, res) => {
 });
 
 // Delete a project
-app.delete("/api/projects/:id", authenticateToken, (req, res) => {
+router.delete("/api/projects/:id", authenticateToken, (req, res) => {
     deleteProject(req.params.id);
     res.json({ success: true });
 });
 
 // Get discovered chats
-app.get("/api/chats", authenticateToken, (req, res) => {
+router.get("/api/chats", authenticateToken, (req, res) => {
     res.json(getChats());
 });
 
 // --- Settings ---
-app.get("/api/settings", authenticateToken, (req, res) => {
+router.get("/api/settings", authenticateToken, (req, res) => {
     const settings = { ...getSettings() };
     delete settings.password; // Hide password hash
     res.json(settings);
 });
 
-app.post("/api/settings", authenticateToken, (req, res) => {
+router.post("/api/settings", authenticateToken, (req, res) => {
     try {
         const settings = { ...updateSettings(req.body) };
         delete settings.password; // Hide password hash
@@ -102,7 +110,7 @@ function authenticateToken(req, res, next) {
     });
 }
 
-app.post("/api/login", (req, res) => {
+router.post("/api/login", (req, res) => {
     const { password } = req.body;
     const settings = getSettings();
 
@@ -116,12 +124,12 @@ app.post("/api/login", (req, res) => {
     }
 });
 
-app.get("/api/status", (req, res) => {
+router.get("/api/status", (req, res) => {
     const settings = getSettings();
     res.json({ configured: !!settings.password });
 });
 
-app.post("/api/setup", (req, res) => {
+router.post("/api/setup", (req, res) => {
     const { password, baseUrl } = req.body;
     const settings = getSettings();
 
@@ -139,37 +147,18 @@ app.post("/api/setup", (req, res) => {
     res.json({ success: true });
 });
 
-// Protected Routes (Apply middleware)
-app.use(['/api/projects', '/api/bots', '/api/settings'], (req, res, next) => {
-    // Only protect separate routes? Or apply globally to API (except login/logs)?
-    // For now, let's protect the creation/deletion/update actions, but maybe GET is fine?
-    // User asked to "apply jwt", implying protection.
-    // Let's protect everything under /api except login and logs (if logs are public?)
-    // Actually, usually dashboard needs all these.
-
-    // Skip auth for login (already handled above specially, but this middleware attaches to specific paths?)
-    // Express router matching:
-    next();
-});
-// Re-implementing protection more cleanly:
-
-// Login is public. Settings GET? Maybe public.
-// Let's protect specific sensitive write operations for now, or all if feasible.
-// Given the dashboard is the main user, we should protect all API calls used by dashboard.
-
-// We'll wrap individual routes or groups.
-// For simplicity in this structure, I'll update the specific routes below to use `authenticateToken`.
-// ... But to avoid rewriting everything, let's add a global interceptor for /api/projects etc BEFORE they are defined?
-// But index.js structure is flat.
-// I will wrap the critical ones.
+// Protected Routes (Apply middleware) - ALREADY APPLIED INDIVIDUALLY ABOVE via authenticateToken
+// We can remove the blanket app.use() or router.use() if we used the middleware in route definitions.
+// In the code above, I used `authenticateToken` in the route definitions (get/post/delete).
+// So I will remove the router.use() block that was just commented out explanation.
 
 // --- Logs & Test ---
-app.get("/api/projects/:id/logs", authenticateToken, (req, res) => {
+router.get("/api/projects/:id/logs", authenticateToken, (req, res) => {
     const logs = getLogs(req.params.id);
     res.json(logs);
 });
 
-app.post("/api/projects/:id/test", authenticateToken, async (req, res) => {
+router.post("/api/projects/:id/test", authenticateToken, async (req, res) => {
     const { id } = req.params;
     const project = getProjects().find(p => p.id === id);
 
@@ -202,7 +191,7 @@ app.post("/api/projects/:id/test", authenticateToken, async (req, res) => {
 
 // --- Dynamic Webhook Handler ---
 
-app.post("/webhook/:secret/:source", async (req, res) => {
+router.post("/webhook/:secret/:source", async (req, res) => {
     const { secret, source } = req.params;
     const project = getProjectBySecret(secret);
 
@@ -225,8 +214,11 @@ app.post("/webhook/:secret/:source", async (req, res) => {
     }
 });
 
+// MOUNT ROUTER
+app.use(SUBPATH, router);
+
 const PORT = process.env.PORT || 4000;
 
 app.listen(PORT, () => {
-    console.log(`🚀 Telegram notifier running on port ${PORT}`);
+    console.log(`🚀 Telegram notifier running on port ${PORT}${SUBPATH === "/" ? "" : ` at path ${SUBPATH}`}`);
 });

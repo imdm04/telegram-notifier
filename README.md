@@ -1,5 +1,7 @@
 # Telegram Bot Notifier
 
+> 🤖 **Vibecoded but production ready.** Built for personal use — feel free to use it for yours.
+
 A self-hosted Telegram notification system with a modern dashboard, multi-bot support, and webhook integrations for Gitea, Drone CI, and custom events.
 
 ## Features
@@ -10,7 +12,8 @@ A self-hosted Telegram notification system with a modern dashboard, multi-bot su
     - **First-Run Setup**: Set your own admin password on first launch.
     - **Authentication**: JWT-based session management.
     - **Password Hashing**: Bcrypt encryption for stored credentials.
-- **Logging**: Per-project notification logs.
+- **Logging**: Per-project notification logs with timestamps and status.
+- **Bot Resilience**: Auto-reconnects polling bots on network failures.
 
 ## Installation
 
@@ -49,6 +52,19 @@ A self-hosted Telegram notification system with a modern dashboard, multi-bot su
 3.  Select the Chats you want to notify (chats appear after you send a message to the bot).
 4.  Use the generated **Webhook URLs** in your external services (Gitea, Drone, etc.).
 
+## Logs
+
+Every notification event is logged per project. Logs can be viewed in the dashboard under a project's detail page. Each log entry shows:
+
+| Field | Description |
+| :--- | :--- |
+| **Time** | Timestamp of when the notification was sent |
+| **Status** | `success` or `failed` |
+| **Type** | `gitea`, `drone`, `custom`, or `TEST` |
+| **Message** | Summary of the event or error |
+
+Log files are stored in the `logs/` directory as per-project JSON files (excluded from Git via `.gitignore`).
+
 ## Resetting Password
 If you forget your admin password, you can reset it via the CLI:
 
@@ -64,6 +80,27 @@ Create a `.env` file to configure advanced settings:
 | `PORT` | Port to run the server on | `4000` |
 | `JWT_SECRET` | Secret key for JWT tokens | `fallback...` |
 | `BASE_URL` | Base URL for webhook generation | `http://localhost:<PORT>` |
+| `SUBPATH` | Path prefix if hosted under a subpath | `/bot` |
+
+### Subpath Example
+If you are hosting at `https://domain.co.in/bot/`, set:
+```env
+SUBPATH=/bot
+```
+
+## Deployment
+
+### Apache Reverse Proxy
+To host under a subpath (e.g., `/bot`), ensure `mod_proxy` and `mod_proxy_http` are enabled, then add this to your VirtualHost:
+
+```apache
+<Location /bot>
+    ProxyPass http://localhost:4000/bot
+    ProxyPassReverse http://localhost:4000/bot
+</Location>
+```
+
+*Note: matches the `SUBPATH=/bot` environment variable.*
 
 ## License
 MIT
