@@ -50,7 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 async function checkConfiguration() {
     try {
-        const res = await fetch(`${API_URL}/api/status`);
+        const res = await fetch(`${API_URL}api/status`);
         const data = await res.json();
 
         if (!data.configured) {
@@ -73,7 +73,7 @@ function setupSetupListener() {
         const baseUrl = document.getElementById("setup-baseurl").value;
 
         try {
-            const res = await fetch(`${API_URL}/api/setup`, {
+            const res = await fetch(`${API_URL}api/setup`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ password, baseUrl })
@@ -112,7 +112,7 @@ function setupLoginListener() {
         e.preventDefault();
         const password = document.getElementById("input-password").value;
         try {
-            const res = await fetch(`${API_URL}/api/login`, {
+            const res = await fetch(`${API_URL}api/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ password })
@@ -231,7 +231,7 @@ async function apiFetch(url, options = {}) {
 
 async function fetchSettings() {
     try {
-        const res = await apiFetch(`${API_URL}/api/settings`);
+        const res = await apiFetch(`${API_URL}api/settings`);
         settings = await res.json();
         inputSettingsBaseUrl.value = settings.baseUrl;
     } catch (err) {
@@ -244,7 +244,7 @@ async function saveSettings() {
     if (!newBaseUrl) return alert("Base URL cannot be empty");
 
     try {
-        const res = await apiFetch(`${API_URL}/api/settings`, {
+        const res = await apiFetch(`${API_URL}api/settings`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ baseUrl: newBaseUrl })
@@ -260,7 +260,7 @@ async function fetchBots() {
     const listEl = document.getElementById("bot-list");
     listEl.innerHTML = '<div class="loading">Loading bots...</div>';
     try {
-        const res = await apiFetch(`${API_URL}/api/bots`);
+        const res = await apiFetch(`${API_URL}api/bots`);
         bots = await res.json();
         renderBots();
         updateStats();
@@ -273,7 +273,7 @@ async function fetchChats() {
     const listEl = document.getElementById("chat-list");
     listEl.innerHTML = '<div class="loading">Loading chats...</div>';
     try {
-        const res = await apiFetch(`${API_URL}/api/chats`);
+        const res = await apiFetch(`${API_URL}api/chats`);
         chats = await res.json();
         renderChats();
         updateStats();
@@ -286,7 +286,7 @@ async function fetchProjects() {
     projectGrid.innerHTML = '<div class="loading">Loading projects...</div>';
     sidebarProjects.innerHTML = '<div class="loading">...</div>';
     try {
-        const res = await apiFetch(`${API_URL}/api/projects`);
+        const res = await apiFetch(`${API_URL}api/projects`);
         projects = await res.json();
         renderProjects();
         renderSidebarProjects();
@@ -414,7 +414,7 @@ async function openProjectDetails(projectId) {
 async function fetchLogs(projectId) {
     detailProjectLogs.innerHTML = '<div class="loading">Loading logs...</div>';
     try {
-        const res = await apiFetch(`${API_URL}/api/projects/${projectId}/logs`);
+        const res = await apiFetch(`${API_URL}api/projects/${projectId}/logs`);
         const logs = await res.json();
         renderLogs(logs);
     } catch (err) {
@@ -445,7 +445,7 @@ async function sendTestNotification(projectId) {
     btn.disabled = true;
 
     try {
-        const res = await apiFetch(`${API_URL}/api/projects/${projectId}/test`, { method: "POST" });
+        const res = await apiFetch(`${API_URL}api/projects/${projectId}/test`, { method: "POST" });
         if (res.ok) {
             alert("Test notification sent!");
             fetchLogs(projectId); // Refresh logs
@@ -470,7 +470,7 @@ async function addBot() {
     if (!token || !name) return alert("Token and Name required");
 
     try {
-        const res = await apiFetch(`${API_URL}/api/bots`, {
+        const res = await apiFetch(`${API_URL}api/bots`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ token, name })
@@ -492,7 +492,7 @@ async function addBot() {
 async function deleteBot(id) {
     if (!confirm("Are you sure? This will stop the bot.")) return;
     try {
-        await apiFetch(`${API_URL}/api/bots/${id}`, { method: "DELETE" });
+        await apiFetch(`${API_URL}api/bots/${id}`, { method: "DELETE" });
         fetchBots();
     } catch (err) {
         alert("Error deleting bot");
@@ -513,7 +513,7 @@ async function createProject() {
     if (selectedChats.length === 0) return alert("Please select at least one chat");
 
     try {
-        const res = await apiFetch(`${API_URL}/api/projects`, {
+        const res = await apiFetch(`${API_URL}api/projects`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name, chatIds: selectedChats, botId })
@@ -534,7 +534,7 @@ async function createProject() {
 async function deleteProject(id) {
     if (!confirm("Are you sure? This cannot be undone.")) return;
     try {
-        await apiFetch(`${API_URL}/api/projects/${id}`, { method: "DELETE" });
+        await apiFetch(`${API_URL}api/projects/${id}`, { method: "DELETE" });
         switchView("dashboard");
     } catch (err) {
         alert("Error deleting project");
