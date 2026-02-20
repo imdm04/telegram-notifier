@@ -39,8 +39,50 @@ class BotManager {
             });
 
             bot.on("polling_error", (error) => {
-                // Log but don't crash
-                console.error(`[Bot: ${botData.name}] Polling Error: ${error.code}`);
+                const msg = error.message || "";
+
+                // Filter out common "errors" that are just cancellations or timeouts from restart logic
+                if (msg.includes("aborted")) return;
+
+                console.error(`[Bot: ${botData.name}] Polling Error: ${error.code} - ${msg}`);
+
+                // Check for fatal connection errors
+                const isFatal = ['EFATAL', 'ETIMEDOUT', 'ECONNRESET'].includes(error.code) || msg.includes("AggregateError");
+
+                if (isFatal) {
+                    // Prevent piling up reconnect attempts
+                    if (bot._isReconnecting) return;
+                    bot._isReconnecting = true;
+
+                    console.log(`[Bot: ${botData.name}] Connection lost. Reconnecting in 10s...`);
+
+                    setTimeout(() => {
+                        try {
+                            // Try to stop gracefully, then restart
+                            bot.stopPolling({ cancel: true }).then(() => {
+                                console.log(`[Bot: ${botData.name}] Polling stopped. Restarting...`);
+                                return bot.startPolling();
+                            }).catch((err) => {
+                                console.warn(`[Bot: ${botData.name}] Stop polling failed (expected): ${err.message}`);
+                                // Even if stop failed, try to start
+                                return bot.startPolling();
+                            }).then(() => {
+                                console.log(`[Bot: ${botData.name}] Reconnected.`);
+                            }).catch((err) => {
+                                console.error(`[Bot: ${botData.name}] Restart failed: ${err.message}`);
+                            }).finally(() => {
+                                bot._isReconnecting = false;
+                            });
+                        } catch (e) {
+                            console.error(`[Bot: ${botData.name}] Reconnect failed: ${e.message}`);
+                            bot._isReconnecting = false;
+                        }
+                    }, 10000);
+                }
+            });
+
+            bot.on("error", (error) => {
+                console.error(`[Bot: ${botData.name}] General Error: ${error.message}`);
             });
 
             this.instances.set(botData.id, bot);
